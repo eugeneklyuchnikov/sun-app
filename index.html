@@ -1,0 +1,196 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#f5f2ec" />
+    <meta name="description" content="Sunrise, sunset, and the rhythm of daylight around you." />
+    <title>Daylight — your solar calendar</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="./style.css" />
+    <script type="module" src="./app.js"></script>
+    <script type="module" src="./bike-planner.js"></script>
+  </head>
+  <body>
+    <main class="shell">
+      <header class="topbar">
+        <a class="brand" href="#daylight" aria-label="Daylight home">
+          <span class="brand-mark" aria-hidden="true"><span></span></span>
+          <span>daylight<span class="brand-period">.</span></span>
+        </a>
+        <div class="location-wrap">
+          <span class="location-dot" aria-hidden="true"></span>
+          <span id="location-label">Your location</span>
+          <span id="coordinates-label" class="coordinates-label"></span>
+          <button id="location-button" class="location-button" type="button">Use my location <span aria-hidden="true">↗</span></button>
+        </div>
+      </header>
+      <nav class="page-tabs" aria-label="Pages">
+        <a id="daylight-tab" class="page-tab" href="#daylight" aria-current="page">Daylight</a>
+        <a id="ride-tab" class="page-tab" href="#ride">Saturday ride</a>
+      </nav>
+
+      <div id="daylight-panel" class="page-panel">
+      <section class="intro" aria-labelledby="page-title">
+        <p class="eyebrow"><span class="eyebrow-line"></span> YOUR DAILY SUN REPORT</p>
+        <h1 id="page-title">A little more light,<br /><span>every day.</span></h1>
+        <p class="intro-copy">Follow the sun’s quiet rhythm, right where you are.</p>
+      </section>
+
+      <section class="sun-card" aria-labelledby="today-heading">
+        <div class="sun-glow" aria-hidden="true"></div>
+        <div class="sun-card-top">
+          <div>
+            <p class="card-kicker">YOUR SKY, TODAY</p>
+            <h2 id="today-heading">The day at a glance</h2>
+          </div>
+          <div class="date-pill"><span class="calendar-icon" aria-hidden="true">▦</span><span id="today-date">—</span></div>
+        </div>
+
+        <div id="empty-state" class="empty-state">
+          <span class="empty-sun" aria-hidden="true">☼</span>
+          <div>
+            <strong>Find your daylight</strong>
+            <p>Share your location to see today’s sun times and the days around it.</p>
+          </div>
+          <button id="empty-location-button" class="primary-button" type="button">Use my location <span aria-hidden="true">→</span></button>
+        </div>
+
+        <div id="sun-data" class="sun-data" hidden>
+          <div class="sun-summary">
+            <div class="sun-times">
+              <article class="time-item">
+                <div class="time-icon sunrise-icon" aria-hidden="true"><span></span></div>
+                <div class="time-copy"><span class="time-label">SUNRISE</span><strong id="sunrise-time">—</strong></div>
+                <span class="time-note">First light</span>
+              </article>
+              <div class="time-divider" aria-hidden="true"></div>
+              <article class="time-item">
+                <div class="time-icon sunset-icon" aria-hidden="true"><span></span></div>
+                <div class="time-copy"><span class="time-label">SUNSET</span><strong id="sunset-time">—</strong></div>
+                <span class="time-note">Last light</span>
+              </article>
+            </div>
+            <div class="daylight-total">
+              <div class="total-icon" aria-hidden="true">☼</div>
+              <div><span class="time-label">TOTAL DAYLIGHT</span><strong id="daylight-total">—</strong></div>
+              <span id="daylight-change" class="change-badge">—</span>
+            </div>
+          </div>
+          <section class="sun-now" aria-labelledby="sun-now-heading">
+            <div class="sun-now-copy">
+              <p class="time-label">THE SUN RIGHT NOW <span id="sun-now-time">—</span></p>
+              <h3 id="sun-now-heading">—</h3>
+              <p id="sun-azimuth" class="sun-azimuth">—</p>
+            </div>
+            <svg id="sun-position-diagram" class="sun-position-diagram" viewBox="0 0 360 200" role="img" aria-label="Current sun altitude relative to the horizon">
+            </svg>
+          </section>
+        </div>
+        <p id="location-error" class="location-error" role="status" hidden></p>
+        <p class="privacy-note"><span aria-hidden="true">⌖</span> Location is saved on this device; coordinates are sent to OpenStreetMap to find a place name.</p>
+      </section>
+
+      <section class="chart-section" aria-labelledby="chart-heading">
+        <div class="chart-heading-row">
+          <div>
+            <p class="eyebrow chart-eyebrow"><span class="eyebrow-line"></span> THE BIGGER PICTURE</p>
+            <h2 id="chart-heading">The shape of your daylight</h2>
+            <p class="chart-subtitle">A full year of daylight, with today in the center.</p>
+          </div>
+          <div class="chart-legend"><span class="legend-daylight"></span> Daylight <i class="legend-shortest"></i> Shortest <i class="legend-longest"></i> Longest</div>
+        </div>
+
+        <div class="chart-card">
+          <div id="chart-placeholder" class="chart-placeholder">
+            <div class="placeholder-orbit" aria-hidden="true"><span></span></div>
+            <p>Your year of daylight is waiting just below the horizon.</p>
+          </div>
+          <div id="chart-wrap" class="chart-wrap" hidden>
+            <svg id="daylight-chart" role="img" aria-label="A full year of daylight centered on today, with the shortest and longest days marked"></svg>
+            <div class="chart-foot"><span id="chart-start-date">—</span><span id="chart-today-date" class="today-key"><i></i>—</span><span id="chart-end-date">—</span></div>
+          </div>
+        </div>
+        <p class="chart-caption">The days are getting <strong id="trend-label">—</strong> where you are.</p>
+      </section>
+      </div>
+
+      <section id="ride-page" class="page-panel" aria-labelledby="ride-title" hidden>
+        <section class="ride-intro">
+          <p class="eyebrow"><span class="eyebrow-line"></span> YOUR SATURDAY WINDOW</p>
+          <h1 id="ride-title">Make room<br /><span>for a ride.</span></h1>
+          <p class="intro-copy">A four-hour ride, timed around the weather.</p>
+        </section>
+
+        <section class="ride-card" aria-labelledby="ride-card-title">
+          <div class="ride-card-top">
+            <div>
+              <p class="card-kicker">THE NEXT SATURDAY THAT COUNTS</p>
+              <h2 id="ride-card-title">Saturday bike ride</h2>
+            </div>
+            <div class="date-pill"><span class="calendar-icon" aria-hidden="true">▦</span><span id="ride-date">—</span></div>
+          </div>
+
+          <p id="ride-loading" class="ride-loading" role="status">Checking the forecast…</p>
+
+          <div id="ride-no-location" class="ride-message" hidden>
+            <p>Set your home location first, then I can check the Saturday forecast.</p>
+            <a class="primary-button" href="#daylight">Set location <span aria-hidden="true">→</span></a>
+          </div>
+
+          <div id="ride-error" class="ride-message ride-error" role="status" hidden>
+            <p id="ride-error-message">The forecast isn’t available right now.</p>
+            <button id="ride-retry" class="primary-button" type="button">Try again <span aria-hidden="true">↻</span></button>
+          </div>
+
+          <div id="ride-results" hidden>
+            <div id="ride-outlook" class="ride-outlook">
+              <div class="ride-outlook-main">
+                <span class="ride-kicker">CHANCE OF A RIDE</span>
+                <strong id="ride-category" class="ride-category">—</strong>
+                <span id="ride-percent" class="ride-percent">—%</span>
+              </div>
+              <p id="ride-summary" class="ride-summary">—</p>
+            </div>
+
+            <div id="ride-best" class="ride-best">
+              <div class="ride-best-icon" aria-hidden="true">↗</div>
+              <div>
+                <span class="ride-kicker">RECOMMENDED DEPARTURE</span>
+                <strong id="ride-best-time">—</strong>
+                <p id="ride-best-detail">—</p>
+              </div>
+            </div>
+
+            <div id="ride-hourly-forecast" class="ride-hourly-forecast" hidden>
+              <div class="ride-window-heading">
+                <h3>Hour by hour</h3>
+                <span id="ride-hourly-caption">—</span>
+              </div>
+              <div id="ride-hourly" class="ride-hourly"></div>
+              <p id="ride-weather-summary" class="ride-weather-summary">—</p>
+            </div>
+
+            <div class="ride-window-heading">
+              <h3>Possible start times</h3>
+              <span>4 hours each</span>
+            </div>
+            <div id="ride-windows" class="ride-windows" aria-label="Forecast outlook by departure time"></div>
+          </div>
+
+          <p class="privacy-note ride-privacy"><span aria-hidden="true">⌖</span> The forecast request sends your saved coordinates to Open-Meteo. Probability is an estimate from forecast ensemble members, not a guarantee.</p>
+        </section>
+
+        <section class="ride-conditions" aria-label="Ride conditions">
+          <article><span class="condition-icon">◷</span><div><strong>4 hours</strong><p>08:00–11:00 window; 09:00 preferred</p></div></article>
+          <article><span class="condition-icon">°</span><div><strong>4–28°C</strong><p>Stay in range throughout the ride</p></div></article>
+          <article><span class="condition-icon">☂</span><div><strong>Light showers are okay</strong><p>2.5 mm/hour or heavy-storm codes are a no-go</p></div></article>
+        </section>
+      </section>
+
+      <footer class="footer"><span>Made for looking up.</span><span>Weather: <a href="https://open-meteo.com/" target="_blank" rel="noreferrer">Open-Meteo</a> · Calculated for your local sky <i aria-hidden="true">✳</i> · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></span></footer>
+    </main>
+  </body>
+</html>
