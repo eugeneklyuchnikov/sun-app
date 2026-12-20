@@ -18,4 +18,4 @@ Times are displayed in the computer's local timezone. Sunrise/sunset are approxi
 
 ## GitHub Pages
 
-The `Deploy static site to GitHub Pages` workflow publishes the app from the `main` branch. In the repository's **Settings → Pages**, choose **GitHub Actions** as the build and deployment source. The Pages website is publicly accessible even if its source repository remains private; publishing from a private repository depends on the GitHub plan.
+The `Deploy static site to GitHub Pages` workflow publishes the app from the `main` branch. In the repository's **Settings → Pages**, choose **GitHub Actions** as the build and deployment source. Once enabled, pushes to `main` automatically deploy to <https://eugeneklyuchnikov.github.io/sun-app/>. The Pages website is publicly accessible even if its source repository remains private; publishing from a private repository depends on the GitHub plan.
