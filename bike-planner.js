@@ -115,14 +115,23 @@ function categoryMarkup(probability) {
   return `<span class="ride-window-rating ${category.slug}">${probability}% · ${category.label}</span>`;
 }
 
-function median(values) {
-  const sorted = [...values].sort((a, b) => a - b);
-  const middle = Math.floor(sorted.length / 2);
-  return sorted.length % 2 ? sorted[middle] : (sorted[middle - 1] + sorted[middle]) / 2;
+function percentile(values, fraction) {
+  const sorted = values.filter(Number.isFinite).sort((a, b) => a - b);
+  if (!sorted.length) return 0;
+  const position = (sorted.length - 1) * fraction;
+  const lower = Math.floor(position);
+  const upper = Math.ceil(position);
+  return sorted[lower] + (sorted[upper] - sorted[lower]) * (position - lower);
 }
 
 function formatRain(amount) {
   return amount < 0.05 ? "0" : amount.toFixed(1);
+}
+
+function formatRainRange(low, high) {
+  const roundedLow = formatRain(low);
+  const roundedHigh = formatRain(high);
+  return roundedLow === roundedHigh ? `${roundedLow} mm` : `${roundedLow}–${roundedHigh} mm`;
 }
 
 function formatTemperatureRange(low, high) {
@@ -134,15 +143,21 @@ function formatTemperatureRange(low, high) {
 function windowWeatherSummary(samples) {
   const temperatureLows = samples.map((sample) => Math.min(...sample.temperatures));
   const temperatureHighs = samples.map((sample) => Math.max(...sample.temperatures));
+  const totalRainValues = samples.map((sample) => sample.rain.reduce((total, amount) => total + amount, 0));
+  const peakRainValues = samples.map((sample) => Math.max(...sample.rain));
   const hourly = Array.from({ length: 4 }, (_, hour) => ({
-    temperature: median(samples.map((sample) => sample.temperatures[hour])),
-    rain: median(samples.map((sample) => sample.rain[hour])),
+    temperatureLow: percentile(samples.map((sample) => sample.temperatures[hour]), 0.1),
+    temperatureHigh: percentile(samples.map((sample) => sample.temperatures[hour]), 0.9),
+    rainLow: percentile(samples.map((sample) => sample.rain[hour]), 0.1),
+    rainHigh: percentile(samples.map((sample) => sample.rain[hour]), 0.9),
   }));
   return {
-    temperatureLow: median(temperatureLows),
-    temperatureHigh: median(temperatureHighs),
-    totalRain: median(samples.map((sample) => sample.rain.reduce((total, amount) => total + amount, 0))),
-    peakRain: median(samples.map((sample) => Math.max(...sample.rain))),
+    temperatureLow: percentile(temperatureLows, 0.1),
+    temperatureHigh: percentile(temperatureHighs, 0.9),
+    totalRainLow: percentile(totalRainValues, 0.1),
+    totalRainHigh: percentile(totalRainValues, 0.9),
+    peakRainLow: percentile(peakRainValues, 0.1),
+    peakRainHigh: percentile(peakRainValues, 0.9),
     hourly,
   };
 }
@@ -167,7 +182,7 @@ function renderWindows(windows, bestHour) {
     return `<article class="${classes.join(" ")}">
       <div class="ride-window-top"><strong>${formatTime(window.hour)}</strong><span>→ ${formatTime(window.hour + 4)}</span></div>
       ${categoryMarkup(window.probability)}
-      ${window.weather ? `<div class="ride-window-weather"><span>${formatTemperatureRange(window.weather.temperatureLow, window.weather.temperatureHigh)}</span><span>Rain ${formatRain(window.weather.peakRain)} mm/h</span></div>` : ""}
+      ${window.weather ? `<div class="ride-window-weather"><span>${formatTemperatureRange(window.weather.temperatureLow, window.weather.temperatureHigh)}</span><span>Peak rain ${formatRainRange(window.weather.peakRainLow, window.weather.peakRainHigh)}/h</span></div>` : ""}
       ${window.hour === bestHour ? `<span class="ride-window-note">${window.hour === PREFERRED_DEPARTURE_HOUR ? "Preferred start" : "Best forecast"}</span>` : ""}
     </article>`;
   }).join("");
@@ -178,17 +193,16 @@ function renderHourlyForecast(window) {
     elements.hourlyForecast.hidden = true;
     return;
   }
-  elements.hourlyCaption.textContent = `${formatTime(window.hour)} departure`;
+  elements.hourlyCaption.textContent = `${formatTime(window.hour)} · central 80% range`;
   elements.hourly.innerHTML = window.weather.hourly.map((hour, index) => {
     const start = window.hour + index;
     return `<article class="ride-hour">
       <span class="ride-hour-period">${formatTime(start)}–${formatTime(start + 1)}</span>
-      <strong>${Math.round(hour.temperature)}°C</strong>
-      <span class="ride-hour-rain">Rain ${formatRain(hour.rain)} mm</span>
+      <strong>${formatTemperatureRange(hour.temperatureLow, hour.temperatureHigh)}</strong>
+      <span class="ride-hour-rain">Rain ${formatRainRange(hour.rainLow, hour.rainHigh)}</span>
     </article>`;
   }).join("");
-  const totalRain = window.weather.totalRain < 0.05 ? "no rain" : `~${window.weather.totalRain.toFixed(1)} mm rain`;
-  elements.weatherSummary.textContent = `Typical temperature range: ${formatTemperatureRange(window.weather.temperatureLow, window.weather.temperatureHigh)} · ${totalRain} over the ride · peak hour ~${formatRain(window.weather.peakRain)} mm.`;
+  elements.weatherSummary.textContent = `Across the ride: ${formatTemperatureRange(window.weather.temperatureLow, window.weather.temperatureHigh)} · total rain ${formatRainRange(window.weather.totalRainLow, window.weather.totalRainHigh)} · peak hour ${formatRainRange(window.weather.peakRainLow, window.weather.peakRainHigh)}/h. This is the middle 80% of model scenarios.`;
   elements.hourlyForecast.hidden = false;
 }
 
@@ -336,7 +350,7 @@ function renderForecast(data, rideDay, results) {
     }
     elements.best.hidden = false;
     elements.bestTime.textContent = `${formatTime(start)}–${formatTime(start + 4)}`;
-    elements.bestDetail.textContent = `${recommendation} ${results.bestWindow.probability}% of scenarios pass · typical ${formatTemperatureRange(results.bestWindow.weather.temperatureLow, results.bestWindow.weather.temperatureHigh)} · ~${results.bestWindow.weather.totalRain.toFixed(1)} mm rain.`;
+    elements.bestDetail.textContent = `${recommendation} ${results.bestWindow.probability}% of scenarios pass · temperature ${formatTemperatureRange(results.bestWindow.weather.temperatureLow, results.bestWindow.weather.temperatureHigh)} · total rain ${formatRainRange(results.bestWindow.weather.totalRainLow, results.bestWindow.weather.totalRainHigh)}.`;
     renderWindows(results.windows, start);
     renderHourlyForecast(results.bestWindow);
   } else {
