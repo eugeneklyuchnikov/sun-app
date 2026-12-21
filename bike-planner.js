@@ -162,6 +162,32 @@ function windowWeatherSummary(samples) {
   };
 }
 
+function summarizeHourlyTimeline(hourly, members, indexByLocalHour, rideDay) {
+  return Array.from({ length: 7 }, (_, offset) => {
+    const hour = 8 + offset;
+    const temperatureIndex = indexByLocalHour.get(`${rideDay.dateKey}T${String(hour).padStart(2, "0")}`);
+    const rainIndex = indexByLocalHour.get(`${rideDay.dateKey}T${String(hour + 1).padStart(2, "0")}`);
+    if (!Number.isInteger(temperatureIndex) || !Number.isInteger(rainIndex)) return { hour, weather: null, past: false };
+
+    const samples = members.flatMap((member) => {
+      const temperature = hourly[member.temperature]?.[temperatureIndex];
+      const rain = hourly[member.precipitation]?.[rainIndex];
+      return Number.isFinite(temperature) && Number.isFinite(rain) ? [{ temperature, rain }] : [];
+    });
+    if (!samples.length) return { hour, weather: null, past: false };
+    return {
+      hour,
+      past: rideDay.isToday && (hour + 1) * 60 <= rideDay.currentMinute,
+      weather: {
+        temperatureLow: percentile(samples.map((sample) => sample.temperature), 0.1),
+        temperatureHigh: percentile(samples.map((sample) => sample.temperature), 0.9),
+        rainLow: percentile(samples.map((sample) => sample.rain), 0.1),
+        rainHigh: percentile(samples.map((sample) => sample.rain), 0.9),
+      },
+    };
+  });
+}
+
 function renderWindows(windows, bestHour) {
   elements.windows.innerHTML = windows.map((window) => {
     const classes = ["ride-window"];
@@ -188,21 +214,27 @@ function renderWindows(windows, bestHour) {
   }).join("");
 }
 
-function renderHourlyForecast(window) {
-  if (!window?.weather) {
+function renderHourlyForecast(timeline, recommendedWindow, rideDay) {
+  if (!timeline?.some((hour) => hour.weather)) {
     elements.hourlyForecast.hidden = true;
     return;
   }
-  elements.hourlyCaption.textContent = `${formatTime(window.hour)} · central 80% range`;
-  elements.hourly.innerHTML = window.weather.hourly.map((hour, index) => {
-    const start = window.hour + index;
-    return `<article class="ride-hour">
+  elements.hourlyCaption.textContent = "08:00–15:00 window";
+  elements.hourly.innerHTML = timeline.map((hour) => {
+    const start = hour.hour;
+    if (!hour.weather) {
+      return `<article class="ride-hour"><span class="ride-hour-period">${formatTime(start)}–${formatTime(start + 1)}</span><span class="ride-hour-rain">Forecast unavailable</span></article>`;
+    }
+    const classes = hour.past ? "ride-hour is-past" : "ride-hour";
+    return `<article class="${classes}">
       <span class="ride-hour-period">${formatTime(start)}–${formatTime(start + 1)}</span>
-      <strong>${formatTemperatureRange(hour.temperatureLow, hour.temperatureHigh)}</strong>
-      <span class="ride-hour-rain">Rain ${formatRainRange(hour.rainLow, hour.rainHigh)}</span>
+      <strong>${formatTemperatureRange(hour.weather.temperatureLow, hour.weather.temperatureHigh)}</strong>
+      <span class="ride-hour-rain">Rain ${formatRainRange(hour.weather.rainLow, hour.weather.rainHigh)}</span>
     </article>`;
   }).join("");
-  elements.weatherSummary.textContent = `Across the ride: ${formatTemperatureRange(window.weather.temperatureLow, window.weather.temperatureHigh)} · total rain ${formatRainRange(window.weather.totalRainLow, window.weather.totalRainHigh)} · peak hour ${formatRainRange(window.weather.peakRainLow, window.weather.peakRainHigh)}/h. This is the middle 80% of model scenarios.`;
+  elements.weatherSummary.textContent = recommendedWindow?.weather
+    ? `For the recommended ${formatTime(recommendedWindow.hour)} start: ${formatTemperatureRange(recommendedWindow.weather.temperatureLow, recommendedWindow.weather.temperatureHigh)} · total rain ${formatRainRange(recommendedWindow.weather.totalRainLow, recommendedWindow.weather.totalRainHigh)} over the ride. Hourly bands show the middle 80% of scenarios.`
+    : `No allowed departure currently meets all ride limits. Hourly bands show the middle 80% of forecast scenarios for ${rideDay.dateLabel}.`;
   elements.hourlyForecast.hidden = false;
 }
 
@@ -246,6 +278,7 @@ function evaluateForecast(data, rideDay, nowParts) {
       weatherCode: `weather_code${suffix}`,
     }))
     .filter((member) => hourly[member.temperature] && hourly[member.precipitation] && hourly[member.weatherCode]);
+  const hourlyTimeline = summarizeHourlyTimeline(hourly, members, indexByLocalHour, rideDay);
 
   const windows = DEPARTURE_HOURS.map((hour) => {
     const past = rideDay.isToday && hour * 60 < rideDay.currentMinute;
@@ -292,7 +325,7 @@ function evaluateForecast(data, rideDay, nowParts) {
       if (!best || window.probability > best.probability) return window;
       return best;
     }, null);
-  return { windows, activeWindows, eligibleWindows, overallProbability, bestWindow, membersCount: anyValidMembers.size };
+  return { windows, activeWindows, eligibleWindows, overallProbability, bestWindow, membersCount: anyValidMembers.size, hourlyTimeline };
 }
 
 function showNoEligibleStart(rideDay, results) {
@@ -352,12 +385,12 @@ function renderForecast(data, rideDay, results) {
     elements.bestTime.textContent = `${formatTime(start)}–${formatTime(start + 4)}`;
     elements.bestDetail.textContent = `${recommendation} ${results.bestWindow.probability}% of scenarios pass · temperature ${formatTemperatureRange(results.bestWindow.weather.temperatureLow, results.bestWindow.weather.temperatureHigh)} · total rain ${formatRainRange(results.bestWindow.weather.totalRainLow, results.bestWindow.weather.totalRainHigh)}.`;
     renderWindows(results.windows, start);
-    renderHourlyForecast(results.bestWindow);
+    renderHourlyForecast(results.hourlyTimeline, results.bestWindow, rideDay);
   } else {
     elements.best.hidden = true;
     elements.summary.textContent = "None of the available ensemble scenarios show a start time that meets all your conditions.";
     renderWindows(results.windows, null);
-    renderHourlyForecast(null);
+    renderHourlyForecast(results.hourlyTimeline, null, rideDay);
   }
 }
 
