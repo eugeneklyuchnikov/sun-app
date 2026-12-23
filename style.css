@@ -147,6 +147,7 @@ h1 span { color: #e09a69; }
 .hourly-weather-detail { margin: 9px 0 0; padding: 9px 11px; border-radius: 6px; background: #f2eee8; color: #43515b; font-size: 13px; line-height: 1.4; }
 .weather-gridline { stroke: #e9e5df; stroke-width: 1; stroke-dasharray: 2 6; stroke-linecap: round; }
 .weather-axis-label { fill: #858e94; font: 13px "DM Sans",sans-serif; }
+.weather-gridline.freezing-point { stroke: #70808b; stroke-width: 1.6; stroke-dasharray: none; }
 .weather-rain-bar { fill: #83a9c0; opacity: .72; cursor: pointer; touch-action: manipulation; }
 .weather-temperature-area { fill: #e9a16c16; pointer-events: none; }
 .weather-temperature-line { fill: none; stroke: #e9a16c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }

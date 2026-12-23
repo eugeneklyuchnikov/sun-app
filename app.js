@@ -323,16 +323,21 @@ function renderHourlyWeatherChart(data) {
   let minTemperature = Math.floor((Math.min(...temperatures) - 2) / 2) * 2;
   let maxTemperature = Math.ceil((Math.max(...temperatures) + 2) / 2) * 2;
   if (maxTemperature - minTemperature < 6) { minTemperature -= 2; maxTemperature += 2; }
+  const hasFreezingHours = Math.min(...temperatures) <= 0;
+  if (hasFreezingHours) maxTemperature = Math.max(maxTemperature, 0);
   const maxRain = Math.max(0.5, Math.ceil(Math.max(0, ...rainAmounts) * 2) / 2);
   const x = (hour) => left + (hour - 6) / 14 * plotWidth;
   const yTemperature = (value) => bottom - (value - minTemperature) / (maxTemperature - minTemperature) * (bottom - top);
   const yRain = (value) => bottom - Math.min(value, maxRain) / maxRain * (bottom - top);
   const temperaturePath = data.hours.map((hour, index) => `${index === 0 ? "M" : "L"}${x(hour.hour).toFixed(2)},${yTemperature(hour.temperature).toFixed(2)}`).join(" ");
   const temperatureArea = `${temperaturePath} L${x(20)},${bottom} L${x(6)},${bottom} Z`;
-  const tempGrid = Array.from({ length: 5 }, (_, index) => {
-    const value = minTemperature + (maxTemperature - minTemperature) * index / 4;
+  const temperatureTicks = Array.from({ length: 5 }, (_, index) => minTemperature + (maxTemperature - minTemperature) * index / 4);
+  if (hasFreezingHours && !temperatureTicks.some((value) => Math.abs(value) < 0.001)) temperatureTicks.push(0);
+  const tempGrid = temperatureTicks.sort((a, b) => a - b).map((value) => {
     const py = yTemperature(value);
-    return `<line x1="${left}" y1="${py}" x2="${right}" y2="${py}" class="weather-gridline"/><text x="${left - 8}" y="${py + 4}" text-anchor="end" class="weather-axis-label">${Math.round(value)}°</text>`;
+    const zero = hasFreezingHours && Math.abs(value) < 0.001;
+    const label = zero ? "" : `<text x="${left - 8}" y="${py + 4}" text-anchor="end" class="weather-axis-label">${Math.round(value)}°</text>`;
+    return `<line x1="${left}" y1="${py}" x2="${right}" y2="${py}" class="weather-gridline${zero ? " freezing-point" : ""}"/>${label}`;
   }).join("");
   const rainGrid = [0, maxRain / 2, maxRain].map((value) => {
     const py = yRain(value);
