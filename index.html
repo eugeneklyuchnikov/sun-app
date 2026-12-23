@@ -103,6 +103,23 @@
           <div class="date-pill weather-date-pill"><span class="calendar-icon" aria-hidden="true">▦</span><span id="hourly-weather-date">—</span></div>
         </div>
         <div class="hourly-weather-card">
+          <div id="hourly-weather-current" class="hourly-weather-current" hidden>
+            <article class="weather-widget">
+              <span class="weather-widget-label">RIGHT NOW</span>
+              <strong id="weather-current-temperature">—</strong>
+              <span class="weather-widget-note">Air temperature</span>
+            </article>
+            <article class="weather-widget">
+              <span class="weather-widget-label">THIS HOUR</span>
+              <strong id="weather-current-precipitation">—</strong>
+              <span id="weather-current-chance" class="weather-widget-note">— chance</span>
+              <span id="weather-current-hour" class="weather-widget-time">—</span>
+            </article>
+            <article class="weather-widget weather-condition-widget">
+              <span id="weather-current-icon" class="weather-icon" aria-hidden="true"></span>
+              <span class="weather-condition-copy"><span class="weather-widget-label">CONDITIONS</span><strong id="weather-current-condition">—</strong></span>
+            </article>
+          </div>
           <div class="hourly-weather-legend" aria-hidden="true">
             <span><i class="temperature-key"></i>Temperature (°C)</span>
             <span><i class="precipitation-key"></i>Precipitation (mm/hour)</span>

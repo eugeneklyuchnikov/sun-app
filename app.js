@@ -29,6 +29,13 @@ const elements = {
   sunAzimuth: document.querySelector("#sun-azimuth"),
   sunDiagram: document.querySelector("#sun-position-diagram"),
   weatherDate: document.querySelector("#hourly-weather-date"),
+  weatherCurrent: document.querySelector("#hourly-weather-current"),
+  weatherCurrentTemperature: document.querySelector("#weather-current-temperature"),
+  weatherCurrentPrecipitation: document.querySelector("#weather-current-precipitation"),
+  weatherCurrentChance: document.querySelector("#weather-current-chance"),
+  weatherCurrentHour: document.querySelector("#weather-current-hour"),
+  weatherCurrentIcon: document.querySelector("#weather-current-icon"),
+  weatherCurrentCondition: document.querySelector("#weather-current-condition"),
   weatherStatus: document.querySelector("#hourly-weather-status"),
   weatherRetry: document.querySelector("#hourly-weather-retry"),
   weatherChart: document.querySelector("#hourly-weather-chart"),
@@ -302,8 +309,73 @@ function hourlyWeatherDateKey(parts) {
 }
 
 function weatherTimeLabel(hour) {
-  if (hour === 12) return "12 PM";
-  return hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
+  const normalized = hour % 24;
+  if (normalized === 0) return "12 AM";
+  if (normalized === 12) return "12 PM";
+  return normalized < 12 ? `${normalized} AM` : `${normalized - 12} PM`;
+}
+
+function weatherCondition(code, isDay) {
+  if (code === 0) return { name: isDay ? "Clear sky" : "Clear night", icon: isDay ? "clear" : "night" };
+  if (code === 1) return { name: "Mostly clear", icon: isDay ? "mostly-clear" : "partly-cloudy-night" };
+  if (code === 2) return { name: "Partly cloudy", icon: isDay ? "partly-cloudy" : "partly-cloudy-night" };
+  if (code === 3) return { name: "Overcast", icon: "cloud" };
+  if (code === 45) return { name: "Fog", icon: "fog" };
+  if (code === 48) return { name: "Freezing fog", icon: "freezing" };
+  if ([56, 57, 66, 67].includes(code)) return { name: code === 66 || code === 67 ? "Freezing rain" : "Freezing drizzle", icon: "freezing" };
+  if ([51, 53, 55].includes(code)) return { name: code === 51 ? "Light drizzle" : code === 53 ? "Drizzle" : "Heavy drizzle", icon: "drizzle" };
+  if ([61, 63, 65].includes(code)) return { name: code === 61 ? "Light rain" : code === 63 ? "Rain" : "Heavy rain", icon: "rain" };
+  if ([80, 81, 82].includes(code)) return { name: code === 80 ? "Rain showers" : code === 81 ? "Heavy showers" : "Violent showers", icon: "rain" };
+  if ([71, 73, 75, 77, 85, 86].includes(code)) return { name: code === 71 ? "Light snow" : code === 75 || code === 86 ? "Heavy snow" : code === 85 ? "Snow showers" : "Snow", icon: "snow" };
+  if ([95, 96, 97, 99].includes(code)) return { name: code === 99 || code === 96 ? "Thunderstorm with hail" : "Thunderstorm", icon: "storm" };
+  return { name: "Current conditions", icon: isDay ? "partly-cloudy" : "partly-cloudy-night" };
+}
+
+function weatherIconMarkup(kind) {
+  const sun = `<g class="weather-icon-sun"><circle cx="24" cy="22" r="8"/><path d="M24 3v5M24 36v5M5 22h5M38 22h5M10.6 8.6l3.5 3.5M33.9 32.9l3.5 3.5M37.4 8.6l-3.5 3.5M14.1 32.9l-3.5 3.5" fill="none" stroke-width="2.5" stroke-linecap="round"/></g>`;
+  const moon = `<path class="weather-icon-moon" d="M33.5 7.5a16 16 0 1 0 7 29.8A17 17 0 0 1 33.5 7.5Z"/>`;
+  const cloud = `<path class="weather-icon-cloud" d="M13 34h22a8 8 0 0 0 0-16h-.7a12 12 0 0 0-23.2 2A7 7 0 0 0 13 34Z"/>`;
+  const raindrops = `<path class="weather-icon-rain" d="m17 38-2 4m11-4-2 5m11-5-2 4"/>`;
+  const snowflakes = `<g class="weather-icon-snow"><path d="M17 38v8m-3-5 6 3m0-3-6 3M29 38v8m-3-5 6 3m0-3-6 3"/></g>`;
+  const fog = `<path class="weather-icon-fog" d="M8 39h32M13 44h23"/>`;
+  const lightning = `<path class="weather-icon-lightning" d="m27 28-8 11h6l-2 8 10-13h-7l3-6Z"/>`;
+  let artwork;
+  if (kind === "clear") artwork = sun;
+  else if (kind === "night") artwork = moon;
+  else if (kind === "mostly-clear" || kind === "partly-cloudy") artwork = `${sun}${cloud}`;
+  else if (kind === "partly-cloudy-night") artwork = `${moon}${cloud}`;
+  else if (kind === "fog") artwork = `${cloud}${fog}`;
+  else if (kind === "drizzle") artwork = `${cloud}${raindrops}`;
+  else if (kind === "freezing") artwork = `${cloud}${snowflakes}`;
+  else if (kind === "snow") artwork = `${cloud}${snowflakes}`;
+  else if (kind === "storm") artwork = `${cloud}${raindrops}${lightning}`;
+  else artwork = cloud;
+  return `<svg viewBox="0 0 48 52" class="weather-icon-svg" focusable="false">${artwork}</svg>`;
+}
+
+function renderCurrentWeather(current, hourForecast, location) {
+  const now = new Date();
+  const fallbackPosition = solarPosition(now, location.latitude, location.longitude);
+  const isDay = Number.isFinite(current.is_day) ? current.is_day === 1 : fallbackPosition.altitude >= 0;
+  const condition = weatherCondition(Number(current.weather_code), isDay);
+  const temperature = Number.isFinite(current.temperature_2m) ? current.temperature_2m : hourForecast.temperature;
+  elements.weatherCurrentTemperature.textContent = `${temperature.toFixed(1)}°C`;
+  elements.weatherCurrentPrecipitation.textContent = `${hourForecast.precipitation < 0.05 ? "0" : hourForecast.precipitation.toFixed(1)} mm`;
+  elements.weatherCurrentChance.textContent = Number.isFinite(hourForecast.precipitationProbability)
+    ? `${hourForecast.precipitationProbability}% chance`
+    : "Chance unavailable";
+  elements.weatherCurrentHour.textContent = `${weatherTimeLabel(hourForecast.hour)}–${weatherTimeLabel(hourForecast.hour + 1)} forecast`;
+  elements.weatherCurrentIcon.innerHTML = weatherIconMarkup(condition.icon);
+  elements.weatherCurrentCondition.textContent = condition.name;
+  elements.weatherCurrent.hidden = false;
+}
+
+function niceTemperatureStep(range) {
+  const roughStep = Math.max(range / 4, 1);
+  const magnitude = 10 ** Math.floor(Math.log10(roughStep));
+  const fraction = roughStep / magnitude;
+  const niceFraction = fraction <= 1 ? 1 : fraction <= 2 ? 2 : fraction <= 2.5 ? 2.5 : fraction <= 5 ? 5 : 10;
+  return Math.max(1, niceFraction * magnitude);
 }
 
 function renderHourlyWeatherChart(data) {
@@ -320,31 +392,34 @@ function renderHourlyWeatherChart(data) {
   const plotWidth = right - left;
   const temperatures = data.hours.map((hour) => hour.temperature);
   const rainAmounts = data.hours.slice(0, -1).map((hour) => hour.precipitation);
-  let minTemperature = Math.floor((Math.min(...temperatures) - 2) / 2) * 2;
-  let maxTemperature = Math.ceil((Math.max(...temperatures) + 2) / 2) * 2;
-  if (maxTemperature - minTemperature < 6) { minTemperature -= 2; maxTemperature += 2; }
-  const hasFreezingHours = Math.min(...temperatures) <= 0;
-  if (hasFreezingHours) maxTemperature = Math.max(maxTemperature, 0);
+  const actualMinTemperature = Math.min(...temperatures);
+  const actualMaxTemperature = Math.max(...temperatures);
+  const temperatureStep = niceTemperatureStep(actualMaxTemperature - actualMinTemperature);
+  let firstTemperatureTick = Math.floor(actualMinTemperature / temperatureStep);
+  let lastTemperatureTick = Math.ceil(actualMaxTemperature / temperatureStep);
+  if (firstTemperatureTick === lastTemperatureTick) { firstTemperatureTick -= 1; lastTemperatureTick += 1; }
+  const minTemperature = firstTemperatureTick * temperatureStep;
+  const maxTemperature = lastTemperatureTick * temperatureStep;
   const maxRain = Math.max(0.5, Math.ceil(Math.max(0, ...rainAmounts) * 2) / 2);
   const x = (hour) => left + (hour - 6) / 14 * plotWidth;
   const yTemperature = (value) => bottom - (value - minTemperature) / (maxTemperature - minTemperature) * (bottom - top);
   const yRain = (value) => bottom - Math.min(value, maxRain) / maxRain * (bottom - top);
   const temperaturePath = data.hours.map((hour, index) => `${index === 0 ? "M" : "L"}${x(hour.hour).toFixed(2)},${yTemperature(hour.temperature).toFixed(2)}`).join(" ");
   const temperatureArea = `${temperaturePath} L${x(20)},${bottom} L${x(6)},${bottom} Z`;
-  const temperatureTicks = Array.from({ length: 5 }, (_, index) => minTemperature + (maxTemperature - minTemperature) * index / 4);
-  if (hasFreezingHours && !temperatureTicks.some((value) => Math.abs(value) < 0.001)) temperatureTicks.push(0);
-  const tempGrid = temperatureTicks.sort((a, b) => a - b).map((value) => {
+  const temperatureTicks = Array.from({ length: lastTemperatureTick - firstTemperatureTick + 1 }, (_, index) => (firstTemperatureTick + index) * temperatureStep);
+  const tempGrid = temperatureTicks.map((value) => {
     const py = yTemperature(value);
-    const zero = hasFreezingHours && Math.abs(value) < 0.001;
-    const label = zero ? "" : `<text x="${left - 8}" y="${py + 4}" text-anchor="end" class="weather-axis-label">${Math.round(value)}°</text>`;
-    return `<line x1="${left}" y1="${py}" x2="${right}" y2="${py}" class="weather-gridline${zero ? " freezing-point" : ""}"/>${label}`;
+    const zero = Math.abs(value) < 0.001;
+    const roundedValue = Math.abs(value - Math.round(value)) < 0.001 ? Math.round(value) : Number(value.toFixed(1));
+    const label = zero ? "" : `<text x="${left - 8}" y="${py + 4}" text-anchor="end" class="weather-axis-label">${roundedValue}°</text>`;
+    return `<line x1="${left}" y1="${py}" x2="${right}" y2="${py}" class="weather-gridline"/>${label}`;
   }).join("");
   const rainGrid = [0, maxRain / 2, maxRain].map((value) => {
     const py = yRain(value);
     const label = value === 0 ? "0" : value.toFixed(value < 1 ? 1 : 0);
     return `<text x="${right + 6}" y="${py + 4}" text-anchor="start" class="weather-axis-label">${label}</text>`;
   }).join("");
-  const barWidth = Math.min(14, plotWidth / 14 * 0.52);
+  const barWidth = plotWidth / 14 * 0.85;
   const rainBars = data.hours.slice(0, -1).map((hour) => {
     const center = x(hour.hour + 0.5);
     const barY = yRain(hour.precipitation);
@@ -366,7 +441,12 @@ function renderHourlyWeatherChart(data) {
   }).join("");
   const nowParts = hourlyWeatherParts(Date.now() / 1000, data.timezone);
   const currentHour = Number(nowParts.hour) + Number(nowParts.minute) / 60;
-  const nowLine = currentHour >= 6 && currentHour <= 20
+  const currentHourInWindow = currentHour >= 6 && currentHour <= 20;
+  const currentHourStart = Math.floor(currentHour);
+  const nowBand = currentHour >= 6 && currentHour < 20
+    ? `<rect x="${x(currentHourStart)}" y="${top}" width="${x(currentHourStart + 1) - x(currentHourStart)}" height="${bottom - top}" class="weather-current-hour"/>`
+    : "";
+  const nowLine = currentHourInWindow
     ? `<line x1="${x(currentHour)}" y1="${top}" x2="${x(currentHour)}" y2="${bottom}" class="weather-now-line"/>`
     : "";
 
@@ -374,6 +454,7 @@ function renderHourlyWeatherChart(data) {
   chart.setAttribute("aria-label", `Hourly temperature and precipitation for ${data.dateLabel}, from 6 AM to 8 PM`);
   chart.innerHTML = `
     <defs><linearGradient id="weather-temperature-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#e9a16c" stop-opacity=".15"/><stop offset="100%" stop-color="#e9a16c" stop-opacity=".01"/></linearGradient></defs>
+    ${nowBand}
     ${tempGrid}${rainGrid}
     <path d="${temperatureArea}" fill="url(#weather-temperature-fill)"/>
     ${rainBars}
@@ -405,6 +486,7 @@ function showHourlyWeatherMessage(message, retry = false) {
   elements.weatherStatus.textContent = message;
   elements.weatherStatus.hidden = false;
   elements.weatherRetry.hidden = !retry;
+  elements.weatherCurrent.hidden = true;
   elements.weatherChart.setAttribute("hidden", "");
   elements.weatherNote.hidden = true;
   elements.weatherDetail.hidden = true;
@@ -416,6 +498,7 @@ async function loadHourlyWeather(location, force = false) {
   if (!force && cachedHourlyWeather?.locationKey === locationKey && Date.now() - cachedHourlyWeather.fetchedAt < 15 * 60_000) {
     const nowParts = hourlyWeatherParts(Date.now() / 1000, cachedHourlyWeather.data.timezone);
     if (hourlyWeatherDateKey(nowParts) === cachedHourlyWeather.data.dateKey) {
+      renderCurrentWeather(cachedHourlyWeather.data.current, cachedHourlyWeather.data.currentHourForecast, location);
       renderHourlyWeatherChart(cachedHourlyWeather.data);
       return;
     }
@@ -430,8 +513,9 @@ async function loadHourlyWeather(location, force = false) {
     url.search = new URLSearchParams({
       latitude: String(location.latitude),
       longitude: String(location.longitude),
+      current: "temperature_2m,precipitation,weather_code,is_day",
       hourly: "temperature_2m,precipitation,precipitation_probability",
-      forecast_days: "1",
+      forecast_days: "2",
       timezone: "auto",
       timeformat: "unixtime",
     }).toString();
@@ -467,7 +551,26 @@ async function loadHourlyWeather(location, force = false) {
       weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: payload.timezone,
     }).format(new Date());
     const data = { timezone: payload.timezone, dateKey, dateLabel, hours };
+    const currentHour = Number(nowParts.hour);
+    const currentHourIndex = indexByLocalHour.get(currentHour);
+    const currentRainIndex = Number.isInteger(currentHourIndex) ? currentHourIndex + 1 : null;
+    const current = payload.current || {};
+    const currentHourForecast = {
+      hour: currentHour,
+      temperature: Number.isFinite(current.temperature_2m)
+        ? current.temperature_2m
+        : data.hours.find((entry) => entry.hour === currentHour)?.temperature ?? 0,
+      precipitation: Number.isInteger(currentRainIndex) && Number.isFinite(payload.hourly.precipitation[currentRainIndex])
+        ? payload.hourly.precipitation[currentRainIndex]
+        : Number.isFinite(current.precipitation) ? current.precipitation : 0,
+      precipitationProbability: Number.isInteger(currentRainIndex)
+        ? payload.hourly.precipitation_probability?.[currentRainIndex]
+        : null,
+    };
+    data.current = current;
+    data.currentHourForecast = currentHourForecast;
     cachedHourlyWeather = { locationKey, data, fetchedAt: Date.now() };
+    renderCurrentWeather(current, currentHourForecast, location);
     renderHourlyWeatherChart(data);
   } catch (error) {
     if (requestId !== hourlyWeatherRequest) return;

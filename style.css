@@ -135,6 +135,24 @@ h1 span { color: #e09a69; }
 .hourly-weather-heading .chart-subtitle { margin: 0; }
 .weather-date-pill { flex: 0 0 auto; color: #69747c; }
 .hourly-weather-card { padding: 17px 18px 12px; border: 1px solid #ebe7e0; border-radius: 10px; background: #fbfaf7; box-shadow: 0 5px 14px #35435308; }
+.hourly-weather-current { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin-bottom: 18px; }
+.weather-widget { min-width: 0; display: flex; flex-direction: column; justify-content: center; gap: 5px; padding: 12px 14px; border: 1px solid #ebe5dc; border-radius: 8px; background: #f5f2ec; }
+.weather-widget-label { color: #8a7565; font-size: 13px; font-weight: 700; letter-spacing: .7px; }
+.weather-widget strong { color: #293747; font: 600 22px Manrope,sans-serif; line-height: 1.2; }
+.weather-widget-note,.weather-widget-time { color: #6f7a82; font-size: 13px; }
+.weather-widget-time { color: #9a7c65; }
+.weather-condition-widget { flex-direction: row; align-items: center; justify-content: flex-start; gap: 12px; }
+.weather-icon { width: 48px; height: 48px; display: grid; flex: 0 0 48px; place-items: center; }
+.weather-icon svg { display: block; width: 44px; height: 44px; }
+.weather-condition-copy { min-width: 0; display: flex; flex-direction: column; gap: 5px; }
+.weather-condition-copy strong { font: 600 16px Manrope,sans-serif; }
+.weather-icon-sun { fill: #e9a16c; stroke: #e9a16c; }
+.weather-icon-cloud { fill: #bbcbd3; stroke: #bbcbd3; }
+.weather-icon-rain { fill: none; stroke: #6f9db8; stroke-width: 3; stroke-linecap: round; }
+.weather-icon-snow { fill: none; stroke: #6f9db8; stroke-width: 2.4; stroke-linecap: round; }
+.weather-icon-lightning { fill: #e8ad5f; stroke: #e8ad5f; stroke-linejoin: round; }
+.weather-icon-moon { fill: #9aabc2; stroke: #9aabc2; }
+.weather-icon-fog { fill: none; stroke: #96a6ae; stroke-width: 2.5; stroke-linecap: round; }
 .hourly-weather-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 4px 45px; color: #65717a; font-size: 13px; }
 .hourly-weather-legend span { display: inline-flex; align-items: center; gap: 7px; }
 .hourly-weather-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 4px; }
@@ -147,12 +165,12 @@ h1 span { color: #e09a69; }
 .hourly-weather-detail { margin: 9px 0 0; padding: 9px 11px; border-radius: 6px; background: #f2eee8; color: #43515b; font-size: 13px; line-height: 1.4; }
 .weather-gridline { stroke: #e9e5df; stroke-width: 1; stroke-dasharray: 2 6; stroke-linecap: round; }
 .weather-axis-label { fill: #858e94; font: 13px "DM Sans",sans-serif; }
-.weather-gridline.freezing-point { stroke: #70808b; stroke-width: 1.6; stroke-dasharray: none; }
+.weather-current-hour { fill: #e9a16c12; pointer-events: none; }
+.weather-now-line { stroke: #bc8059; stroke-width: 1.5; stroke-dasharray: 3 4; pointer-events: none; }
 .weather-rain-bar { fill: #83a9c0; opacity: .72; cursor: pointer; touch-action: manipulation; }
 .weather-temperature-area { fill: #e9a16c16; pointer-events: none; }
 .weather-temperature-line { fill: none; stroke: #e9a16c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
 .weather-temperature-point { fill: #fbfaf7; stroke: #e49b67; stroke-width: 2; cursor: pointer; }
-.weather-now-line { pointer-events: none; }
 .weather-time-label { fill: #727d84; font: 13px "DM Sans",sans-serif; }
 .footer { display: flex; justify-content: space-between; gap: 12px; margin: 53px 0 25px; padding-top: 16px; border-top: 1px solid #e8e4dd; color: #737a77; font-size: 13px; }
 .footer i { margin-left: 4px; color: #dc9b6a; font-style: normal; }
@@ -248,6 +266,8 @@ h1 span { color: #e09a69; }
   .chart-section { margin-top: 40px; }
   .hourly-weather-section { margin-top: 38px; }
   .hourly-weather-card { padding: 13px 9px 10px; }
+  .hourly-weather-current { gap: 8px; }
+  .weather-widget { padding: 11px 10px; }
   .hourly-weather-chart { height: 250px; }
   .hourly-weather-legend { margin-left: 40px; gap: 10px 14px; }
   .chart-heading-row { align-items: flex-start; }
@@ -270,6 +290,8 @@ h1 span { color: #e09a69; }
   .location-dot { grid-column: 1; grid-row: 1; align-self: center; width: 6px; height: 6px; }
   .location-button { grid-column: 3; grid-row: 1 / 3; align-self: center; margin: 0; padding: 6px 8px; font-size: 13px; }
   .sun-card { padding-right: 16px; padding-left: 16px; }
+  .hourly-weather-current { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .weather-condition-widget { grid-column: 1 / -1; }
   .hourly-weather-heading { display: block; }
   .weather-date-pill { display: inline-block; margin-top: 12px; }
   .ride-card { padding-right: 16px; padding-left: 16px; }
