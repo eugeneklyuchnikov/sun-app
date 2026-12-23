@@ -53,6 +53,7 @@ function activatePage() {
   elements.daylightTab.setAttribute("aria-current", showRide ? "false" : "page");
   elements.rideTab.setAttribute("aria-current", showRide ? "page" : "false");
   if (showRide) void loadForecast();
+  else window.dispatchEvent(new Event("daylight-page-active"));
 }
 
 function localParts(unixSeconds, timezone) {

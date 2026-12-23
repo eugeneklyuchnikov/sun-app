@@ -28,6 +28,12 @@ const elements = {
   sunNowHeading: document.querySelector("#sun-now-heading"),
   sunAzimuth: document.querySelector("#sun-azimuth"),
   sunDiagram: document.querySelector("#sun-position-diagram"),
+  weatherDate: document.querySelector("#hourly-weather-date"),
+  weatherStatus: document.querySelector("#hourly-weather-status"),
+  weatherRetry: document.querySelector("#hourly-weather-retry"),
+  weatherChart: document.querySelector("#hourly-weather-chart"),
+  weatherNote: document.querySelector("#hourly-weather-note"),
+  weatherDetail: document.querySelector("#hourly-weather-detail"),
   chartPlaceholder: document.querySelector("#chart-placeholder"),
   chartWrap: document.querySelector("#chart-wrap"),
   chart: document.querySelector("#daylight-chart"),
@@ -41,6 +47,10 @@ let currentLocation = null;
 let lastGeocodeRequestAt = 0;
 let liveUpdateTimer = null;
 let chartDays = null;
+let hourlyWeatherRequest = 0;
+let pendingHourlyWeatherKey = null;
+let cachedHourlyWeather = null;
+const hourlyWeatherFormatters = new Map();
 
 function localMidnight(date) {
   return new Date(date.getFullYear(), date.getMonth(), date.getDate());
@@ -272,6 +282,196 @@ function renderChart(days) {
     <circle cx="${markerX}" cy="${markerY}" r="6" fill="#fbfaf7" stroke="#e49b67" stroke-width="3"><title>Today: ${formatDuration(days[todayIndex].result.hours)}</title></circle>`;
 }
 
+function hourlyWeatherParts(unixSeconds, timezone) {
+  let formatter = hourlyWeatherFormatters.get(timezone);
+  if (!formatter) {
+    formatter = new Intl.DateTimeFormat("en-US", {
+      timeZone: timezone,
+      year: "numeric", month: "2-digit", day: "2-digit",
+      hour: "2-digit", minute: "2-digit", hourCycle: "h23",
+    });
+    hourlyWeatherFormatters.set(timezone, formatter);
+  }
+  return Object.fromEntries(formatter.formatToParts(new Date(unixSeconds * 1000))
+    .filter((part) => part.type !== "literal")
+    .map(({ type, value }) => [type, value]));
+}
+
+function hourlyWeatherDateKey(parts) {
+  return `${parts.year}-${parts.month}-${parts.day}`;
+}
+
+function weatherTimeLabel(hour) {
+  if (hour === 12) return "12 PM";
+  return hour < 12 ? `${hour} AM` : `${hour - 12} PM`;
+}
+
+function renderHourlyWeatherChart(data) {
+  if (!data) return;
+  elements.weatherDate.textContent = data.dateLabel;
+  const chart = elements.weatherChart;
+  chart.removeAttribute("hidden");
+  const width = chart.clientWidth || 900;
+  const height = chart.clientHeight || 280;
+  const left = 48;
+  const right = width - 48;
+  const top = 22;
+  const bottom = height - 44;
+  const plotWidth = right - left;
+  const temperatures = data.hours.map((hour) => hour.temperature);
+  const rainAmounts = data.hours.slice(0, -1).map((hour) => hour.precipitation);
+  let minTemperature = Math.floor((Math.min(...temperatures) - 2) / 2) * 2;
+  let maxTemperature = Math.ceil((Math.max(...temperatures) + 2) / 2) * 2;
+  if (maxTemperature - minTemperature < 6) { minTemperature -= 2; maxTemperature += 2; }
+  const maxRain = Math.max(0.5, Math.ceil(Math.max(0, ...rainAmounts) * 2) / 2);
+  const x = (hour) => left + (hour - 6) / 14 * plotWidth;
+  const yTemperature = (value) => bottom - (value - minTemperature) / (maxTemperature - minTemperature) * (bottom - top);
+  const yRain = (value) => bottom - Math.min(value, maxRain) / maxRain * (bottom - top);
+  const temperaturePath = data.hours.map((hour, index) => `${index === 0 ? "M" : "L"}${x(hour.hour).toFixed(2)},${yTemperature(hour.temperature).toFixed(2)}`).join(" ");
+  const temperatureArea = `${temperaturePath} L${x(20)},${bottom} L${x(6)},${bottom} Z`;
+  const tempGrid = Array.from({ length: 5 }, (_, index) => {
+    const value = minTemperature + (maxTemperature - minTemperature) * index / 4;
+    const py = yTemperature(value);
+    return `<line x1="${left}" y1="${py}" x2="${right}" y2="${py}" class="weather-gridline"/><text x="${left - 8}" y="${py + 4}" text-anchor="end" class="weather-axis-label">${Math.round(value)}°</text>`;
+  }).join("");
+  const rainGrid = [0, maxRain / 2, maxRain].map((value) => {
+    const py = yRain(value);
+    const label = value === 0 ? "0" : value.toFixed(value < 1 ? 1 : 0);
+    return `<text x="${right + 6}" y="${py + 4}" text-anchor="start" class="weather-axis-label">${label}</text>`;
+  }).join("");
+  const barWidth = Math.min(14, plotWidth / 14 * 0.52);
+  const rainBars = data.hours.slice(0, -1).map((hour) => {
+    const center = x(hour.hour + 0.5);
+    const barY = yRain(hour.precipitation);
+    const barHeight = hour.precipitation > 0 ? Math.max(1, bottom - barY) : 0;
+    const chance = Number.isFinite(hour.precipitationProbability) ? ` · ${hour.precipitationProbability}% chance` : "";
+    const accessible = `${weatherTimeLabel(hour.hour)} to ${weatherTimeLabel(hour.hour + 1)}: ${hour.precipitation.toFixed(1)} millimeters precipitation${chance}`;
+    return `<rect x="${center - barWidth / 2}" y="${barY}" width="${barWidth}" height="${barHeight}" rx="${Math.min(3, barWidth / 3)}" class="weather-rain-bar" data-weather-hour="${hour.hour}" tabindex="0" role="button" aria-label="${accessible}"><title>${accessible}</title></rect>`;
+  }).join("");
+  const temperaturePoints = data.hours.map((hour) => {
+    const pointX = x(hour.hour);
+    const pointY = yTemperature(hour.temperature);
+    const interval = hour.hour < 20 ? `; precipitation ${hour.precipitation.toFixed(1)} millimeters` : "";
+    const accessible = `${weatherTimeLabel(hour.hour)}: ${hour.temperature.toFixed(1)} degrees Celsius${interval}`;
+    return `<circle cx="${pointX}" cy="${pointY}" r="3.2" class="weather-temperature-point" data-weather-hour="${hour.hour}" tabindex="0" role="button" aria-label="${accessible}"><title>${accessible}</title></circle>`;
+  }).join("");
+  const timeTicks = [6, 9, 12, 15, 18, 20].map((hour, index) => {
+    const anchor = index === 0 ? "start" : hour >= 18 ? "end" : "middle";
+    return `<text x="${x(hour)}" y="${height - 10}" text-anchor="${anchor}" class="weather-time-label">${weatherTimeLabel(hour)}</text>`;
+  }).join("");
+  const nowParts = hourlyWeatherParts(Date.now() / 1000, data.timezone);
+  const currentHour = Number(nowParts.hour) + Number(nowParts.minute) / 60;
+  const nowLine = currentHour >= 6 && currentHour <= 20
+    ? `<line x1="${x(currentHour)}" y1="${top}" x2="${x(currentHour)}" y2="${bottom}" class="weather-now-line"/>`
+    : "";
+
+  chart.setAttribute("viewBox", `0 0 ${width} ${height}`);
+  chart.setAttribute("aria-label", `Hourly temperature and precipitation for ${data.dateLabel}, from 6 AM to 8 PM`);
+  chart.innerHTML = `
+    <defs><linearGradient id="weather-temperature-fill" x1="0" x2="0" y1="0" y2="1"><stop offset="0%" stop-color="#e9a16c" stop-opacity=".15"/><stop offset="100%" stop-color="#e9a16c" stop-opacity=".01"/></linearGradient></defs>
+    ${tempGrid}${rainGrid}
+    <path d="${temperatureArea}" fill="url(#weather-temperature-fill)"/>
+    ${rainBars}
+    <path d="${temperaturePath}" class="weather-temperature-line"/>
+    ${temperaturePoints}${nowLine}${timeTicks}`;
+  elements.weatherDetail.hidden = true;
+  chart.querySelectorAll("[data-weather-hour]").forEach((marker) => {
+    const showDetails = () => {
+      const hour = data.hours.find((entry) => entry.hour === Number(marker.dataset.weatherHour));
+      if (!hour) return;
+      const time = weatherTimeLabel(hour.hour);
+      elements.weatherDetail.textContent = hour.hour < 20
+        ? `${time}–${weatherTimeLabel(hour.hour + 1)} · ${hour.temperature.toFixed(1)}°C · ${hour.precipitation.toFixed(1)} mm precipitation${Number.isFinite(hour.precipitationProbability) ? ` · ${hour.precipitationProbability}% chance` : ""}`
+        : `${time} · ${hour.temperature.toFixed(1)}°C · end of forecast window`;
+      elements.weatherDetail.hidden = false;
+    };
+    marker.addEventListener("click", showDetails);
+    marker.addEventListener("keydown", (event) => {
+      if (event.key === "Enter" || event.key === " ") { event.preventDefault(); showDetails(); }
+    });
+  });
+  chart.removeAttribute("hidden");
+  elements.weatherStatus.hidden = true;
+  elements.weatherRetry.hidden = true;
+  elements.weatherNote.hidden = false;
+}
+
+function showHourlyWeatherMessage(message, retry = false) {
+  elements.weatherStatus.textContent = message;
+  elements.weatherStatus.hidden = false;
+  elements.weatherRetry.hidden = !retry;
+  elements.weatherChart.setAttribute("hidden", "");
+  elements.weatherNote.hidden = true;
+  elements.weatherDetail.hidden = true;
+}
+
+async function loadHourlyWeather(location, force = false) {
+  if (!location || window.location.hash === "#ride") return;
+  const locationKey = `${location.latitude.toFixed(3)},${location.longitude.toFixed(3)}`;
+  if (!force && cachedHourlyWeather?.locationKey === locationKey && Date.now() - cachedHourlyWeather.fetchedAt < 15 * 60_000) {
+    const nowParts = hourlyWeatherParts(Date.now() / 1000, cachedHourlyWeather.data.timezone);
+    if (hourlyWeatherDateKey(nowParts) === cachedHourlyWeather.data.dateKey) {
+      renderHourlyWeatherChart(cachedHourlyWeather.data);
+      return;
+    }
+  }
+  if (!force && pendingHourlyWeatherKey === locationKey) return;
+
+  const requestId = ++hourlyWeatherRequest;
+  pendingHourlyWeatherKey = locationKey;
+  showHourlyWeatherMessage("Loading today’s hourly forecast…");
+  try {
+    const url = new URL("https://api.open-meteo.com/v1/forecast");
+    url.search = new URLSearchParams({
+      latitude: String(location.latitude),
+      longitude: String(location.longitude),
+      hourly: "temperature_2m,precipitation,precipitation_probability",
+      forecast_days: "1",
+      timezone: "auto",
+      timeformat: "unixtime",
+    }).toString();
+    const response = await fetch(url, { headers: { Accept: "application/json" } });
+    if (!response.ok) throw new Error(`Weather service returned ${response.status}.`);
+    const payload = await response.json();
+    if (payload.error || !payload.hourly?.time?.length || !payload.timezone) throw new Error(payload.reason || "The forecast response was incomplete.");
+    if (requestId !== hourlyWeatherRequest) return;
+
+    const nowParts = hourlyWeatherParts(Date.now() / 1000, payload.timezone);
+    const dateKey = hourlyWeatherDateKey(nowParts);
+    const indexByLocalHour = new Map();
+    payload.hourly.time.forEach((timestamp, index) => {
+      const parts = hourlyWeatherParts(timestamp, payload.timezone);
+      if (hourlyWeatherDateKey(parts) === dateKey) indexByLocalHour.set(Number(parts.hour), index);
+    });
+    const hours = Array.from({ length: 15 }, (_, index) => {
+      const hour = index + 6;
+      const temperatureIndex = indexByLocalHour.get(hour);
+      const rainIndex = hour < 20 ? indexByLocalHour.get(hour + 1) : null;
+      const temperature = payload.hourly.temperature_2m[temperatureIndex];
+      if (!Number.isFinite(temperature)) throw new Error("The hourly temperature forecast is incomplete.");
+      const precipitation = rainIndex === null ? null : payload.hourly.precipitation[rainIndex];
+      const precipitationProbability = rainIndex === null ? null : payload.hourly.precipitation_probability?.[rainIndex];
+      return {
+        hour,
+        temperature,
+        precipitation: hour < 20 && Number.isFinite(precipitation) ? precipitation : null,
+        precipitationProbability: Number.isFinite(precipitationProbability) ? precipitationProbability : null,
+      };
+    });
+    const dateLabel = new Intl.DateTimeFormat(undefined, {
+      weekday: "long", month: "long", day: "numeric", year: "numeric", timeZone: payload.timezone,
+    }).format(new Date());
+    const data = { timezone: payload.timezone, dateKey, dateLabel, hours };
+    cachedHourlyWeather = { locationKey, data, fetchedAt: Date.now() };
+    renderHourlyWeatherChart(data);
+  } catch (error) {
+    if (requestId !== hourlyWeatherRequest) return;
+    showHourlyWeatherMessage(error.message || "Couldn’t load the hourly forecast. Check your connection and try again.", true);
+  } finally {
+    if (pendingHourlyWeatherKey === locationKey) pendingHourlyWeatherKey = null;
+  }
+}
+
 function render(latitude, longitude, placeName = "") {
   const today = localMidnight(new Date());
   const todayResult = solarDay(today, latitude, longitude);
@@ -422,14 +622,26 @@ function startLiveUpdates() {
     } else {
       renderSunPosition(currentLocation.latitude, currentLocation.longitude);
     }
+    if (window.location.hash !== "#ride") void loadHourlyWeather(currentLocation);
   }, 60_000);
 }
 
-elements.locationButton.addEventListener("click", locate);
+  elements.locationButton.addEventListener("click", locate);
 elements.emptyLocationButton.addEventListener("click", locate);
+elements.weatherRetry.addEventListener("click", () => {
+  if (currentLocation) void loadHourlyWeather(currentLocation, true);
+});
+window.addEventListener("daylight-page-active", () => {
+  if (currentLocation) void loadHourlyWeather(currentLocation);
+});
+window.addEventListener("location-updated", () => {
+  cachedHourlyWeather = null;
+  if (currentLocation && window.location.hash !== "#ride") void loadHourlyWeather(currentLocation, true);
+});
 window.addEventListener("resize", () => {
   if (chartDays) renderChart(chartDays);
   if (currentLocation) renderSunPosition(currentLocation.latitude, currentLocation.longitude);
+  if (cachedHourlyWeather) renderHourlyWeatherChart(cachedHourlyWeather.data);
 });
 elements.todayDate.textContent = dateFormatter.format(new Date());
 document.title = "Daylight — your solar calendar";
@@ -439,5 +651,6 @@ if (currentLocation) {
   render(currentLocation.latitude, currentLocation.longitude, currentLocation.name);
   setLocationButton("Update location");
   if (!currentLocation.name) void lookupPlace(currentLocation);
+  if (window.location.hash !== "#ride") void loadHourlyWeather(currentLocation);
   startLiveUpdates();
 }

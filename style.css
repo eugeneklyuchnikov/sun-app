@@ -128,6 +128,31 @@ h1 span { color: #e09a69; }
 .placeholder-orbit::before { width: 58px; height: 58px; }
 .placeholder-orbit::after { width: 34px; height: 34px; }
 .placeholder-orbit span { width: 9px; height: 9px; border-radius: 50%; background: #e8a36f; box-shadow: 0 0 0 5px #e8a36f1c; }
+.hourly-weather-section { margin-top: 45px; }
+.hourly-weather-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 16px; margin-bottom: 19px; }
+.hourly-weather-heading .eyebrow { margin-bottom: 10px; }
+.hourly-weather-heading h2 { margin: 0 0 6px; font: 600 22px Manrope,sans-serif; letter-spacing: -.8px; }
+.hourly-weather-heading .chart-subtitle { margin: 0; }
+.weather-date-pill { flex: 0 0 auto; color: #69747c; }
+.hourly-weather-card { padding: 17px 18px 12px; border: 1px solid #ebe7e0; border-radius: 10px; background: #fbfaf7; box-shadow: 0 5px 14px #35435308; }
+.hourly-weather-legend { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 20px; margin: 0 0 4px 45px; color: #65717a; font-size: 13px; }
+.hourly-weather-legend span { display: inline-flex; align-items: center; gap: 7px; }
+.hourly-weather-legend i { display: inline-block; width: 16px; height: 3px; border-radius: 4px; }
+.temperature-key { background: #e9a16c; }
+.precipitation-key { height: 10px !important; border-radius: 2px !important; background: #83a9c0; }
+.hourly-weather-chart { display: block; width: 100%; height: 280px; overflow: visible; }
+.hourly-weather-status { margin: 24px 0; color: #737d83; font-size: 14px; }
+.weather-retry { margin: 0 0 8px; padding: 0; border: 0; background: none; color: #a66d45; font: inherit; font-size: 13px; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
+.hourly-weather-note { margin: 0; color: #7b858c; font-size: 13px; line-height: 1.5; }
+.hourly-weather-detail { margin: 9px 0 0; padding: 9px 11px; border-radius: 6px; background: #f2eee8; color: #43515b; font-size: 13px; line-height: 1.4; }
+.weather-gridline { stroke: #e9e5df; stroke-width: 1; stroke-dasharray: 2 6; stroke-linecap: round; }
+.weather-axis-label { fill: #858e94; font: 13px "DM Sans",sans-serif; }
+.weather-rain-bar { fill: #83a9c0; opacity: .72; cursor: pointer; touch-action: manipulation; }
+.weather-temperature-area { fill: #e9a16c16; pointer-events: none; }
+.weather-temperature-line { fill: none; stroke: #e9a16c; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.weather-temperature-point { fill: #fbfaf7; stroke: #e49b67; stroke-width: 2; cursor: pointer; }
+.weather-now-line { pointer-events: none; }
+.weather-time-label { fill: #727d84; font: 13px "DM Sans",sans-serif; }
 .footer { display: flex; justify-content: space-between; gap: 12px; margin: 53px 0 25px; padding-top: 16px; border-top: 1px solid #e8e4dd; color: #737a77; font-size: 13px; }
 .footer i { margin-left: 4px; color: #dc9b6a; font-style: normal; }
 .footer a { color: inherit; text-decoration: underline; text-underline-offset: 2px; }
@@ -220,6 +245,10 @@ h1 span { color: #e09a69; }
   .sun-position-diagram { width: 100%; }
   .privacy-note { line-height: 1.5; }
   .chart-section { margin-top: 40px; }
+  .hourly-weather-section { margin-top: 38px; }
+  .hourly-weather-card { padding: 13px 9px 10px; }
+  .hourly-weather-chart { height: 250px; }
+  .hourly-weather-legend { margin-left: 40px; gap: 10px 14px; }
   .chart-heading-row { align-items: flex-start; }
   .chart-heading-row h2 { font-size: 19px; }
   .chart-legend { padding-top: 3px; font-size: 13px; white-space: nowrap; }
@@ -240,6 +269,8 @@ h1 span { color: #e09a69; }
   .location-dot { grid-column: 1; grid-row: 1; align-self: center; width: 6px; height: 6px; }
   .location-button { grid-column: 3; grid-row: 1 / 3; align-self: center; margin: 0; padding: 6px 8px; font-size: 13px; }
   .sun-card { padding-right: 16px; padding-left: 16px; }
+  .hourly-weather-heading { display: block; }
+  .weather-date-pill { display: inline-block; margin-top: 12px; }
   .ride-card { padding-right: 16px; padding-left: 16px; }
   .ride-outlook { align-items: flex-start; flex-direction: column; gap: 10px; padding: 16px; }
   .ride-outlook-main { min-width: 0; }

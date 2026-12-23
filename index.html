@@ -90,7 +90,29 @@
           </section>
         </div>
         <p id="location-error" class="location-error" role="status" hidden></p>
-        <p class="privacy-note"><span aria-hidden="true">⌖</span> Location is saved on this device; coordinates are sent to OpenStreetMap to find a place name.</p>
+        <p class="privacy-note"><span aria-hidden="true">⌖</span> Location is saved on this device; coordinates go to OpenStreetMap for place names and Open-Meteo for weather.</p>
+      </section>
+
+      <section class="hourly-weather-section" aria-labelledby="hourly-weather-title">
+        <div class="hourly-weather-heading">
+          <div>
+            <p class="eyebrow"><span class="eyebrow-line"></span> TODAY, BY THE HOUR</p>
+            <h2 id="hourly-weather-title">Temperature &amp; precipitation</h2>
+            <p class="chart-subtitle">Hourly forecast from 06:00 to 20:00.</p>
+          </div>
+          <div class="date-pill weather-date-pill"><span class="calendar-icon" aria-hidden="true">▦</span><span id="hourly-weather-date">—</span></div>
+        </div>
+        <div class="hourly-weather-card">
+          <div class="hourly-weather-legend" aria-hidden="true">
+            <span><i class="temperature-key"></i>Temperature (°C)</span>
+            <span><i class="precipitation-key"></i>Precipitation (mm/hour)</span>
+          </div>
+          <p id="hourly-weather-status" class="hourly-weather-status" role="status">Set your location to see today’s hourly weather.</p>
+          <button id="hourly-weather-retry" class="weather-retry" type="button" hidden>Try forecast again</button>
+          <svg id="hourly-weather-chart" class="hourly-weather-chart" role="img" aria-label="Hourly temperature and precipitation forecast from 6 AM to 8 PM" hidden></svg>
+          <p id="hourly-weather-note" class="hourly-weather-note" hidden>Precipitation bars show each hour’s total. Tap or hover a point or bar for exact values.</p>
+          <p id="hourly-weather-detail" class="hourly-weather-detail" aria-live="polite" hidden></p>
+        </div>
       </section>
 
       <section class="chart-section" aria-labelledby="chart-heading">

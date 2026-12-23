@@ -1,6 +1,6 @@
 # Daylight
 
-A small, local-first sunrise and daylight app. It uses the browser's location permission and NOAA solar equations to calculate sunrise, sunset, current solar altitude, and day length across a full year centered on today. The chart marks the shortest and longest days in the visible year. A second tab checks Saturday bike-ride weather against a four-hour, 08:00–11:00 departure window, a 4–28°C temperature range, and heavy-rain limits.
+A small, local-first sunrise and daylight app. It uses the browser's location permission and NOAA solar equations to calculate sunrise, sunset, current solar altitude, and day length across a full year centered on today. The daylight tab also charts today's hourly temperature and precipitation from 06:00 to 20:00, and marks the shortest and longest days in the year view. A second tab checks Saturday bike-ride weather against a four-hour, 08:00–11:00 departure window, a 4–28°C temperature range, and heavy-rain limits.
 
 The selected coordinates are saved in browser local storage so they are remembered on later visits. To show a city/place name, the app sends the coordinates to OpenStreetMap's Nominatim reverse-geocoding service; the place name is cached locally. The bike planner sends coordinates to Open-Meteo for hourly ensemble forecasts; the chance shown is an estimate based on ensemble scenarios, and the displayed weather bands cover the 10th–90th percentiles (middle 80%). Sunrise and sun-position calculations happen in the browser. No API key is needed.
 
